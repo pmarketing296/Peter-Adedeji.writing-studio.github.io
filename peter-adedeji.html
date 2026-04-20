@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Peter Adedeji — Ghostwriter</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Outfit:wght@200;300;400;500;600;700&family=Italiana&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+/* ─── TOKENS ─── */
+:root {
+  --navy:       #0a1628;
+  --navy-mid:   #0f2045;
+  --navy-light: #162d5e;
+  --navy-glow:  #1a3a7a;
+  --white:      #ffffff;
+  --off-white:  #f4f6fa;
+  --mist:       #c8d4e8;
+  --steel:      #7a8fa8;
+  --charcoal:   #2c3344;
+  --charcoal-l: #3d4a5c;
+  --silver:     #a8b8cc;
+  --accent:     #4a7fc1;
+  --accent-br:  #6b9fd4;
+  --accent-pale:#d6e4f5;
+  --ff-display: 'Italiana', serif;
+  --ff-serif:   'Libre Baskerville', serif;
+  --ff-sans:    'Outfit', sans-serif;
+}
+
+/* ─── RESET ─── */
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: var(--ff-sans);
+  background: var(--navy);
+  color: var(--white);
+  overflow-x: hidden;
+  cursor: none;
+}
+
+/* ─── CURSOR ─── */
+#cur { position:fixed; width:10px; height:10px; background:var(--accent-br); border-radius:50%; pointer-events:none; z-index:9999; transform:translate(-50%,-50%); transition:width .25s,height .25s,background .25s; }
+#cur-r { position:fixed; width:36px; height:36px; border:1.5px solid rgba(74,127,193,.5); border-radius:50%; pointer-events:none; z-index:9998; transform:translate(-50%,-50%); transition:all .12s ease; }
+body:not(:hover) #cur, body:not(:hover) #cur-r { opacity:0; }
+
+/* ─── CANVAS ─── */
+#bg-canvas { position:fixed; inset:0; z-index:0; pointer-events:none; }
+
+/* ─── NAV ─── */
+nav {
+  position:fixed; top:0; left:0; right:0; z-index:500;
+  display:flex; align-items:center; justify-content:space-between;
+  padding:1.4rem 4rem;
+  background:linear-gradient(to bottom,rgba(10,22,40,.95) 0%,transparent 100%);
+  backdrop-filter: blur(0px);
+  transition: background .4s;
+}
+nav.scrolled { background:rgba(10,22,40,.97); backdrop-filter:blur(12px); border-bottom:1px solid rgba(74,127,193,.15); }
+.nav-brand {
+  font-family:var(--ff-display); font-size:1.45rem; color:var(--white);
+  text-decoration:none; letter-spacing:.05em;
+}
+.nav-brand span { color:var(--accent-br); }
+.nav-menu { display:flex; gap:2.4rem; list-style:none; }
+.nav-menu a { font-size:.72rem; font-weight:500; letter-spacing:.18em; text-transform:uppercase; color:var(--mist); text-decoration:none; transition:color .3s; position:relative; }
+.nav-menu a::after { content:''; position:absolute; bottom:-4px; left:0; width:0; height:1.5px; background:var(--accent-br); transition:width .3s; }
+.nav-menu a:hover { color:var(--white); }
+.nav-menu a:hover::after { width:100%; }
+.nav-cta {
+  font-size:.72rem; font-weight:600; letter-spacing:.15em; text-transform:uppercase;
+  padding:.65rem 1.6rem; background:var(--accent); color:var(--white);
+  text-decoration:none; transition:all .3s; position:relative; overflow:hidden;
+}
+.nav-cta::before { content:''; position:absolute; inset:0; background:var(--accent-br); transform:scaleX(0); transform-origin:left; transition:transform .3s; }
+.nav-cta:hover::before { transform:scaleX(1); }
+.nav-cta span { position:relative; z-index:1; }
+
+/* ─── HERO ─── */
+#hero {
+  position:relative; min-height:100vh; display:flex; flex-direction:column;
+  justify-content:center; padding:0 4rem; z-index:1; overflow:hidden;
+}
+.hero-eyebrow {
+  font-size:.7rem; font-weight:500; letter-spacing:.35em; text-transform:uppercase;
+  color:var(--accent-br); display:flex; align-items:center; gap:1rem;
+  opacity:0; animation:slideRight .9s ease .4s forwards;
+}
+.hero-eyebrow::before { content:''; width:2.5rem; height:1px; background:var(--accent-br); }
+.hero-h1 {
+  font-family:var(--ff-display); font-size:clamp(4.5rem,9.5vw,10rem);
+  font-weight:400; line-height:.92; letter-spacing:-.01em; margin:1.2rem 0 1.8rem;
+  opacity:0; animation:slideUp .9s ease .65s forwards;
+}
+.hero-h1 em { font-style:italic; color:transparent; -webkit-text-stroke:1.5px var(--accent); }
+.hero-sub {
+  font-size:1.1rem; font-weight:300; color:var(--mist); max-width:520px;
+  line-height:1.85; font-family:var(--ff-serif); font-style:italic;
+  opacity:0; animation:slideUp .9s ease .9s forwards;
+}
+.hero-actions {
+  display:flex; gap:1.4rem; margin-top:3rem;
+  opacity:0; animation:slideUp .9s ease 1.1s forwards;
+}
+.btn-solid {
+  font-size:.73rem; font-weight:600; letter-spacing:.16em; text-transform:uppercase;
+  padding:1rem 2.4rem; background:var(--accent); color:var(--white);
+  text-decoration:none; transition:all .3s; position:relative; overflow:hidden;
+}
+.btn-solid::before { content:''; position:absolute; inset:0; background:var(--accent-br); transform:translateX(-100%); transform-origin:left; transition:transform .35s; }
+.btn-solid:hover::before { transform:translateX(0); }
+.btn-solid span { position:relative; z-index:1; }
+.btn-ghost {
+  font-size:.73rem; font-weight:500; letter-spacing:.16em; text-transform:uppercase;
+  padding:1rem 2.4rem; border:1.5px solid rgba(200,212,232,.3); color:var(--mist);
+  text-decoration:none; transition:all .3s;
+}
+.btn-ghost:hover { border-color:var(--accent-br); color:var(--white); background:rgba(74,127,193,.1); }
+
+.hero-stats {
+  display:flex; gap:3.5rem; margin-top:5rem;
+  opacity:0; animation:slideUp .9s ease 1.3s forwards;
+}
+.hero-stat-num {
+  font-family:var(--ff-display); font-size:3rem; line-height:1; color:var(--accent-br);
+}
+.hero-stat-lab {
+  font-size:.65rem; letter-spacing:.18em; text-transform:uppercase; color:var(--steel); margin-top:.3rem;
+}
+
+.hero-scroll-ind {
+  position:absolute; bottom:2.5rem; left:4rem; display:flex; align-items:center; gap:.8rem;
+  font-size:.62rem; letter-spacing:.2em; text-transform:uppercase; color:var(--steel);
+  opacity:0; animation:fadeIn 1s ease 1.8s forwards;
+}
+.scroll-dot { width:6px; height:6px; background:var(--accent); border-radius:50%; animation:pulse 2s ease-in-out infinite; }
+
+/* ─── SECTIONS COMMON ─── */
+.section-wrap { max-width:1320px; margin:0 auto; padding:0 4rem; }
+.section-tag {
+  font-size:.68rem; font-weight:500; letter-spacing:.3em; text-transform:uppercase;
+  color:var(--accent-br); display:flex; align-items:center; gap:.9rem; margin-bottom:1rem;
+}
+.section-tag::before { content:''; width:2rem; height:1px; background:var(--accent); }
+.section-title {
+  font-family:var(--ff-display); font-size:clamp(2.8rem,5vw,5.5rem);
+  font-weight:400; line-height:1.05; letter-spacing:.01em;
+}
+.section-title em { font-style:italic; color:var(--accent-br); }
+
+/* ─── ABOUT ─── */
+#about { padding:9rem 0; background:var(--off-white); color:var(--navy); position:relative; z-index:1; }
+#about .section-tag { color:var(--accent); }
+#about .section-tag::before { background:var(--accent); }
+#about .section-title em { color:var(--accent); }
+
+.about-grid { display:grid; grid-template-columns:1fr 1fr; gap:5rem; align-items:center; }
+
+.about-3d-block {
+  position:relative; height:560px;
+  perspective:1000px;
+}
+.card-3d {
+  position:absolute; transition:transform .6s cubic-bezier(.23,1,.32,1);
+  cursor:default;
+}
+.card-3d:hover { transform:rotateY(0deg) rotateX(0deg) !important; }
+.card-main-3d {
+  width:100%; height:480px;
+  background:var(--navy); color:var(--white);
+  padding:2.8rem; border-top:3px solid var(--accent);
+  box-shadow:40px 40px 80px rgba(10,22,40,.25), -4px -4px 20px rgba(74,127,193,.08);
+  transform:perspective(900px) rotateY(-10deg) rotateX(4deg);
+  display:flex; flex-direction:column; justify-content:space-between;
+}
+.card-accent-3d {
+  width:62%; bottom:-1.5rem; right:-1.5rem;
+  background:var(--accent); color:var(--white);
+  padding:1.6rem 2rem; z-index:2;
+  transform:perspective(900px) rotateY(6deg) rotateX(-2deg);
+}
+.card-quote {
+  font-family:var(--ff-serif); font-size:1.25rem; font-style:italic;
+  line-height:1.65; color:var(--mist);
+}
+.card-divider { width:2.5rem; height:1.5px; background:var(--accent); margin:1.5rem 0; }
+.card-stats-row { display:flex; gap:2rem; }
+.cs-num { font-family:var(--ff-display); font-size:2.2rem; color:var(--accent-br); line-height:1; }
+.cs-lab { font-size:.62rem; letter-spacing:.15em; text-transform:uppercase; color:var(--steel); margin-top:.25rem; }
+.card-accent-big { font-family:var(--ff-display); font-size:3.2rem; line-height:1; color:var(--white); }
+.card-accent-sub { font-size:.62rem; letter-spacing:.2em; text-transform:uppercase; color:rgba(255,255,255,.7); margin-top:.3rem; }
+
+.about-body-text { display:flex; flex-direction:column; gap:1.5rem; }
+.about-body-text .section-title { color:var(--navy); }
+.about-p { font-size:1.02rem; line-height:1.95; color:var(--charcoal); font-weight:300; }
+.skill-pills { display:flex; flex-wrap:wrap; gap:.6rem; margin-top:1rem; }
+.pill {
+  font-size:.62rem; letter-spacing:.1em; text-transform:uppercase; font-weight:500;
+  padding:.45rem 1rem; border:1.5px solid rgba(10,22,40,.18); color:var(--charcoal-l);
+  transition:all .3s;
+}
+.pill:hover { background:var(--navy); color:var(--accent-br); border-color:var(--navy); }
+
+/* ─── SERVICES ─── */
+#services { padding:9rem 0; background:var(--navy); position:relative; z-index:1; }
+.services-top { display:grid; grid-template-columns:1fr 1fr; gap:4rem; align-items:end; margin-bottom:5rem; }
+.services-intro { font-family:var(--ff-serif); font-size:1.05rem; font-style:italic; color:var(--mist); line-height:1.85; font-weight:400; }
+
+.services-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:1px; background:rgba(74,127,193,.12); }
+.srv {
+  background:var(--navy-mid); padding:2.8rem 2.4rem; position:relative;
+  overflow:hidden; transition:background .45s, transform .35s;
+  cursor:default;
+}
+.srv::after {
+  content:''; position:absolute; top:0; left:0; right:0; height:2px;
+  background:linear-gradient(90deg,var(--accent),transparent);
+  transform:scaleX(0); transform-origin:left; transition:transform .45s;
+}
+.srv:hover { background:var(--navy-light); }
+.srv:hover::after { transform:scaleX(1); }
+.srv:hover { transform:translateY(-5px); }
+.srv-num { font-size:.62rem; letter-spacing:.25em; color:var(--accent-br); margin-bottom:1.4rem; opacity:.7; }
+.srv-icon { font-size:1.7rem; margin-bottom:1.4rem; display:block; transition:transform .4s; }
+.srv:hover .srv-icon { transform:scale(1.15) rotate(-5deg); }
+.srv-title { font-family:var(--ff-serif); font-size:1.25rem; font-style:italic; color:var(--white); margin-bottom:.9rem; }
+.srv-desc { font-size:.9rem; line-height:1.82; color:var(--steel); font-weight:300; }
+
+/* ─── WORK ─── */
+#work { padding:9rem 0; background:var(--off-white); color:var(--navy); position:relative; z-index:1; }
+#work .section-tag { color:var(--accent); }
+#work .section-tag::before { background:var(--accent); }
+#work .section-title { color:var(--navy); }
+#work .section-title em { color:var(--accent); }
+
+.work-header { margin-bottom:4rem; }
+.work-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:1.5rem; }
+
+.wcard {
+  background:var(--navy); color:var(--white); padding:2.8rem;
+  position:relative; overflow:hidden; transition:transform .4s cubic-bezier(.23,1,.32,1);
+  cursor:default;
+}
+.wcard:hover { transform:translateY(-8px); }
+.wcard::before {
+  content:''; position:absolute; bottom:0; left:0; width:100%; height:3px;
+  background:linear-gradient(90deg,var(--accent),var(--accent-br));
+  transform:scaleX(0); transform-origin:left; transition:transform .45s;
+}
+.wcard:hover::before { transform:scaleX(1); }
+.wcard.featured { grid-column:span 2; border-top:3px solid var(--accent); }
+.wcat { font-size:.6rem; letter-spacing:.25em; text-transform:uppercase; color:var(--accent-br); margin-bottom:1.2rem; }
+.wtitle { font-family:var(--ff-serif); font-size:1.5rem; font-style:italic; line-height:1.25; margin-bottom:1rem; }
+.wcard.featured .wtitle { font-size:2rem; }
+.wexcerpt { font-size:.92rem; line-height:1.82; color:var(--silver); font-weight:300; }
+.wmeta { display:flex; gap:2rem; margin-top:2rem; padding-top:1.5rem; border-top:1px solid rgba(200,212,232,.1); }
+.wm { font-size:.6rem; letter-spacing:.12em; text-transform:uppercase; color:var(--steel); }
+.wm strong { display:block; color:var(--mist); font-weight:600; margin-bottom:.2rem; }
+
+/* ─── TESTIMONIALS ─── */
+#testimonials { padding:9rem 0; background:var(--charcoal); position:relative; z-index:1; overflow:hidden; }
+#testimonials::before {
+  content:'\201C'; position:absolute; font-family:var(--ff-display);
+  font-size:38vw; color:rgba(74,127,193,.05); right:-2%; top:-8%; line-height:1; pointer-events:none;
+}
+.testi-header { margin-bottom:5rem; }
+.testi-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:1.8rem; }
+.tcard {
+  padding:2.5rem; border:1px solid rgba(74,127,193,.18);
+  transition:all .4s; position:relative; overflow:hidden;
+  cursor:default;
+}
+.tcard::before {
+  content:''; position:absolute; inset:0; background:rgba(74,127,193,.04);
+  opacity:0; transition:opacity .4s;
+}
+.tcard:hover { border-color:rgba(74,127,193,.5); transform:translateY(-6px); }
+.tcard:hover::before { opacity:1; }
+.tcard-stars { color:var(--accent-br); font-size:.75rem; letter-spacing:.15em; margin-bottom:1.4rem; }
+.tcard-quote { font-family:var(--ff-serif); font-size:1rem; font-style:italic; line-height:1.8; color:var(--mist); margin-bottom:2rem; }
+.tcard-author-name { font-size:.72rem; font-weight:600; letter-spacing:.12em; text-transform:uppercase; color:var(--accent-br); }
+.tcard-author-role { font-size:.65rem; color:var(--steel); margin-top:.2rem; letter-spacing:.05em; }
+
+/* ─── PROCESS ─── */
+#process { padding:9rem 0; background:var(--off-white); color:var(--navy); position:relative; z-index:1; }
+#process .section-tag { color:var(--accent); }
+#process .section-tag::before { background:var(--accent); }
+#process .section-title { color:var(--navy); }
+#process .section-title em { color:var(--accent); }
+.process-header { margin-bottom:5.5rem; }
+.process-track {
+  display:grid; grid-template-columns:repeat(4,1fr);
+  gap:0; position:relative;
+}
+.process-track::before {
+  content:''; position:absolute; top:2.6rem; left:12%; right:12%; height:1px;
+  background:linear-gradient(90deg,var(--accent),rgba(74,127,193,.2),var(--accent));
+}
+.pstep { padding:0 1.8rem; padding-top:5.5rem; text-align:center; position:relative; transition:transform .3s; }
+.pstep:hover { transform:translateY(-10px); }
+.pstep-circle {
+  position:absolute; top:0; left:50%; transform:translateX(-50%);
+  width:5.2rem; height:5.2rem; border-radius:50%;
+  border:1.5px solid var(--accent); background:var(--off-white);
+  display:flex; align-items:center; justify-content:center;
+  font-family:var(--ff-display); font-size:1.6rem; color:var(--accent); z-index:1;
+}
+.pstep-title { font-family:var(--ff-serif); font-size:1.1rem; font-style:italic; color:var(--navy); margin-bottom:.8rem; }
+.pstep-desc { font-size:.87rem; line-height:1.75; color:var(--charcoal-l); font-weight:300; }
+
+/* ─── CONTACT ─── */
+#contact { padding:9rem 0; background:var(--navy-mid); position:relative; z-index:1; overflow:hidden; }
+#contact::after {
+  content:''; position:absolute; top:-30%; right:-15%; width:600px; height:600px;
+  border-radius:50%; background:radial-gradient(circle,rgba(74,127,193,.08),transparent 70%);
+  pointer-events:none;
+}
+.contact-grid { display:grid; grid-template-columns:1fr 1fr; gap:6rem; align-items:start; }
+.contact-left .section-title { font-size:clamp(2.4rem,4vw,4.5rem); margin-bottom:1.4rem; }
+.contact-tagline { font-family:var(--ff-serif); font-size:1.05rem; font-style:italic; color:var(--mist); line-height:1.85; margin-bottom:3rem; font-weight:400; }
+.cinfo-list { display:flex; flex-direction:column; gap:1.2rem; }
+.cinfo-item {
+  display:flex; align-items:center; gap:1.4rem;
+  border:1px solid rgba(74,127,193,.18); padding:1.1rem 1.4rem;
+  text-decoration:none; color:inherit; transition:all .3s;
+}
+.cinfo-item:hover { border-color:var(--accent-br); background:rgba(74,127,193,.07); }
+.cinfo-icon {
+  width:2.4rem; height:2.4rem; background:rgba(74,127,193,.12);
+  display:flex; align-items:center; justify-content:center; font-size:.95rem; flex-shrink:0;
+}
+.cinfo-label { font-size:.58rem; letter-spacing:.2em; text-transform:uppercase; color:var(--accent-br); opacity:.8; margin-bottom:.2rem; }
+.cinfo-val { font-size:.9rem; color:var(--mist); }
+
+/* FORM */
+.cform { display:flex; flex-direction:column; gap:1.4rem; }
+.fg { display:flex; flex-direction:column; gap:.5rem; }
+.fl { font-size:.6rem; letter-spacing:.2em; text-transform:uppercase; color:var(--accent-br); opacity:.85; }
+.fi, .ft {
+  background:rgba(255,255,255,.04); border:1px solid rgba(200,212,232,.12);
+  color:var(--white); padding:.95rem 1.2rem; font-family:var(--ff-sans); font-size:.95rem;
+  outline:none; transition:border-color .3s; resize:none;
+}
+.fi:focus, .ft:focus { border-color:var(--accent); }
+.fi::placeholder, .ft::placeholder { color:rgba(200,212,232,.25); font-style:italic; }
+.ft { height:130px; }
+.fsub {
+  font-size:.72rem; font-weight:600; letter-spacing:.18em; text-transform:uppercase;
+  color:var(--white); background:var(--accent); border:none; padding:1rem 2.2rem;
+  cursor:pointer; align-self:flex-start; position:relative; overflow:hidden; transition:all .3s;
+}
+.fsub::before { content:''; position:absolute; inset:0; background:var(--accent-br); transform:translateX(-100%); transition:transform .35s; }
+.fsub:hover::before { transform:translateX(0); }
+.fsub span { position:relative; z-index:1; }
+
+/* ─── FOOTER ─── */
+footer {
+  background:var(--navy); border-top:1px solid rgba(74,127,193,.1);
+  padding:2.5rem 4rem; display:flex; justify-content:space-between; align-items:center;
+}
+.footer-brand { font-family:var(--ff-display); font-size:1.1rem; color:var(--accent-br); }
+.footer-copy { font-size:.62rem; letter-spacing:.1em; color:var(--steel); }
+
+/* ─── REVEAL ─── */
+.reveal { opacity:0; transform:translateY(36px); transition:opacity .85s ease, transform .85s ease; }
+.reveal.in { opacity:1; transform:translateY(0); }
+
+/* ─── KEYFRAMES ─── */
+@keyframes slideRight { from{opacity:0;transform:translateX(-30px)} to{opacity:1;transform:translateX(0)} }
+@keyframes slideUp    { from{opacity:0;transform:translateY(32px)}  to{opacity:1;transform:translateY(0)} }
+@keyframes fadeIn     { from{opacity:0} to{opacity:1} }
+@keyframes pulse      { 0%,100%{transform:scale(1);opacity:1} 50%{transform:scale(1.5);opacity:.5} }
+
+/* ─── GRAIN OVERLAY ─── */
+body::after {
+  content:''; position:fixed; inset:0; z-index:9990; pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.035'/%3E%3C/svg%3E");
+  opacity:.35; mix-blend-mode:overlay;
+}
+
+/* ─── RESPONSIVE ─── */
+@media(max-width:1024px){
+  nav { padding:1.2rem 2rem; }
+  #hero, .section-wrap { padding-left:2rem; padding-right:2rem; }
+  .about-grid, .contact-grid { grid-template-columns:1fr; }
+  .services-top { grid-template-columns:1fr; }
+  .services-grid, .testi-grid { grid-template-columns:1fr 1fr; }
+  .process-track { grid-template-columns:1fr 1fr; gap:3rem 2rem; }
+  .process-track::before { display:none; }
+  .wcard.featured { grid-column:span 1; }
+  .about-3d-block { height:340px; margin-bottom:3rem; }
+  footer { flex-direction:column; gap:1rem; text-align:center; }
+}
+@media(max-width:640px){
+  .nav-menu { display:none; }
+  #hero { padding:0 1.5rem; }
+  .services-grid, .testi-grid, .work-grid, .process-track { grid-template-columns:1fr; }
+  .hero-actions { flex-direction:column; }
+  .hero-stats { gap:2rem; }
+}
+</style>
+</head>
+<body>
+
+<!-- CURSOR -->
+<div id="cur"></div>
+<div id="cur-r"></div>
+
+<!-- THREE.JS CANVAS -->
+<canvas id="bg-canvas"></canvas>
+
+<!-- NAV -->
+<nav id="nav">
+  <a href="#hero" class="nav-brand">Peter <span>Adedeji</span></a>
+  <ul class="nav-menu">
+    <li><a href="#about">About</a></li>
+    <li><a href="#services">Services</a></li>
+    <li><a href="#work">Work</a></li>
+    <li><a href="#testimonials">Reviews</a></li>
+    <li><a href="#contact">Contact</a></li>
+  </ul>
+  <a href="#contact" class="nav-cta"><span>Hire Me</span></a>
+</nav>
+
+<!-- ═══ HERO ═══ -->
+<section id="hero">
+  <div class="hero-eyebrow">Seasoned Ghostwriter &amp; Narrative Architect</div>
+  <h1 class="hero-h1">
+    Peter<br>
+    <em>Adedeji</em>
+  </h1>
+  <p class="hero-sub">I write the words behind powerful voices — books, speeches, articles, and brand stories crafted with precision, depth, and absolute confidentiality.</p>
+  <div class="hero-actions">
+    <a href="#work" class="btn-solid"><span>View My Work</span></a>
+    <a href="#contact" class="btn-ghost">Start a Project</a>
+  </div>
+  <div class="hero-stats">
+    <div>
+      <div class="hero-stat-num">9+</div>
+      <div class="hero-stat-lab">Years Writing</div>
+    </div>
+    <div>
+      <div class="hero-stat-num">130+</div>
+      <div class="hero-stat-lab">Projects Delivered</div>
+    </div>
+    <div>
+      <div class="hero-stat-num">60+</div>
+      <div class="hero-stat-lab">Happy Clients</div>
+    </div>
+  </div>
+  <div class="hero-scroll-ind">
+    <div class="scroll-dot"></div>
+    Scroll to explore
+  </div>
+</section>
+
+<!-- ═══ ABOUT ═══ -->
+<section id="about">
+  <div class="section-wrap">
+    <div class="about-grid">
+
+      <div class="about-3d-block reveal">
+        <div class="card-3d card-main-3d" id="card3d">
+          <div class="card-quote">"Every powerful idea deserves equally powerful words. I give yours exactly that — crafted in your voice, delivered with your authority."</div>
+          <div>
+            <div class="card-divider"></div>
+            <div class="card-stats-row">
+              <div><div class="cs-num">130+</div><div class="cs-lab">Projects</div></div>
+              <div><div class="cs-num">60+</div><div class="cs-lab">Clients</div></div>
+              <div><div class="cs-num">9+</div><div class="cs-lab">Years</div></div>
+            </div>
+          </div>
+        </div>
+        <div class="card-3d card-accent-3d">
+          <div class="card-accent-big">100%</div>
+          <div class="card-accent-sub">Client Satisfaction</div>
+        </div>
+      </div>
+
+      <div class="about-body-text reveal" style="transition-delay:.2s">
+        <div class="section-tag">About Me</div>
+        <h2 class="section-title">The Voice<br><em>Behind the Words</em></h2>
+        <p class="about-p">I am Peter Adedeji — a seasoned ghostwriter who has spent nearly a decade helping entrepreneurs, executives, thought leaders, and creatives articulate their visions with clarity, authority, and authenticity.</p>
+        <p class="about-p">My work spans full-length books, long-form articles, speeches, op-eds, blog content, and bespoke brand narratives. I don't just write words; I channel your voice and deliver stories that resonate deeply with your audience.</p>
+        <p class="about-p">Confidentiality is sacred to this craft. Every project is handled with the utmost discretion and dedication — your name, your story, your legacy.</p>
+        <div class="skill-pills">
+          <span class="pill">Book Writing</span>
+          <span class="pill">Memoir</span>
+          <span class="pill">Speeches</span>
+          <span class="pill">Articles</span>
+          <span class="pill">Blog Content</span>
+          <span class="pill">Brand Narrative</span>
+          <span class="pill">Op-Eds</span>
+          <span class="pill">Scripts</span>
+          <span class="pill">Thought Leadership</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ═══ SERVICES ═══ -->
+<section id="services">
+  <div class="section-wrap">
+    <div class="services-top">
+      <div class="reveal">
+        <div class="section-tag">What I Offer</div>
+        <h2 class="section-title">Services &amp;<br><em>Specialties</em></h2>
+      </div>
+      <p class="services-intro reveal" style="transition-delay:.15s">"Every great piece of writing begins with a conversation. Tell me your story — and I'll help you tell it to the world with the power it deserves."</p>
+    </div>
+    <div class="services-grid">
+      <div class="srv reveal">
+        <div class="srv-num">01</div>
+        <span class="srv-icon">📖</span>
+        <div class="srv-title">Book Ghostwriting</div>
+        <p class="srv-desc">Full-length non-fiction and fiction books crafted entirely in your voice. From concept through final manuscript — your story told brilliantly.</p>
+      </div>
+      <div class="srv reveal" style="transition-delay:.1s">
+        <div class="srv-num">02</div>
+        <span class="srv-icon">✍️</span>
+        <div class="srv-title">Memoir &amp; Biography</div>
+        <p class="srv-desc">Your life, your journey, your legacy — written with emotional depth, vivid storytelling, and unwavering authenticity.</p>
+      </div>
+      <div class="srv reveal" style="transition-delay:.2s">
+        <div class="srv-num">03</div>
+        <span class="srv-icon">🎤</span>
+        <div class="srv-title">Speeches &amp; Scripts</div>
+        <p class="srv-desc">Keynotes, TEDx talks, wedding toasts, corporate addresses — words crafted to captivate audiences and leave lasting impressions.</p>
+      </div>
+      <div class="srv reveal" style="transition-delay:.1s">
+        <div class="srv-num">04</div>
+        <span class="srv-icon">📰</span>
+        <div class="srv-title">Articles &amp; Op-Eds</div>
+        <p class="srv-desc">Thought leadership pieces, magazine features, and opinion essays that position you as a credible, compelling voice in your field.</p>
+      </div>
+      <div class="srv reveal" style="transition-delay:.2s">
+        <div class="srv-num">05</div>
+        <span class="srv-icon">🌐</span>
+        <div class="srv-title">Blog &amp; Web Content</div>
+        <p class="srv-desc">SEO-aware, brand-aligned blog posts and web copy that educates, engages, and converts your online audience.</p>
+      </div>
+      <div class="srv reveal" style="transition-delay:.3s">
+        <div class="srv-num">06</div>
+        <span class="srv-icon">💼</span>
+        <div class="srv-title">Brand Storytelling</div>
+        <p class="srv-desc">Company narratives, founder stories, and brand manifestos that give your business an unforgettable identity and human connection.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ WORK ═══ -->
+<section id="work">
+  <div class="section-wrap">
+    <div class="work-header">
+      <div class="section-tag">Selected Work</div>
+      <h2 class="section-title">Projects &amp; <em>Stories Written</em></h2>
+    </div>
+    <div class="work-grid">
+      <div class="wcard featured reveal">
+        <div class="wcat">Book Ghostwriting · Non-Fiction</div>
+        <h3 class="wtitle">The Quiet Architect — A CEO's Journey from Scarcity to Strategy</h3>
+        <p class="wexcerpt">A compelling memoir-business hybrid chronicling a Nigerian entrepreneur's 20-year rise from Lagos to building a multi-million dollar logistics empire. Written in first person with intimate authenticity, it topped the Amazon African Business category within 3 months of release.</p>
+        <div class="wmeta">
+          <div class="wm"><strong>82,000 Words</strong>Format</div>
+          <div class="wm"><strong>6 Months</strong>Timeline</div>
+          <div class="wm"><strong>Bestseller</strong>Outcome</div>
+        </div>
+      </div>
+      <div class="wcard reveal">
+        <div class="wcat">Speech Writing</div>
+        <h3 class="wtitle">TEDx Lagos — "The Language of Disruption"</h3>
+        <p class="wexcerpt">A 16-minute TEDx keynote on how African innovators must reclaim narrative power. Gained over 400k YouTube views in its first year.</p>
+        <div class="wmeta">
+          <div class="wm"><strong>Keynote</strong>Format</div>
+          <div class="wm"><strong>400K+</strong>Views</div>
+        </div>
+      </div>
+      <div class="wcard reveal" style="transition-delay:.12s">
+        <div class="wcat">Thought Leadership</div>
+        <h3 class="wtitle">Forbes Africa Column — Monthly Contributor</h3>
+        <p class="wexcerpt">12-month editorial series for a tech executive exploring Africa's digital transformation landscape and policy recommendations.</p>
+        <div class="wmeta">
+          <div class="wm"><strong>Column Series</strong>Format</div>
+          <div class="wm"><strong>12 Months</strong>Duration</div>
+        </div>
+      </div>
+      <div class="wcard reveal">
+        <div class="wcat">Memoir Writing</div>
+        <h3 class="wtitle">Between Two Continents — An Immigrant's Reckoning</h3>
+        <p class="wexcerpt">A deeply personal memoir about identity and cultural duality. 280 pages of emotionally calibrated storytelling requiring extensive interviews and historical research.</p>
+        <div class="wmeta">
+          <div class="wm"><strong>Memoir</strong>Format</div>
+          <div class="wm"><strong>280 Pages</strong>Length</div>
+        </div>
+      </div>
+      <div class="wcard reveal" style="transition-delay:.12s">
+        <div class="wcat">Brand Narrative</div>
+        <h3 class="wtitle">Fintech Startup Brand Overhaul</h3>
+        <p class="wexcerpt">Complete narrative overhaul — founder story, mission copy, investor deck, and web content — that helped close a $2M seed round.</p>
+        <div class="wmeta">
+          <div class="wm"><strong>$2M Raised</strong>Outcome</div>
+          <div class="wm"><strong>Full Brand</strong>Scope</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ TESTIMONIALS ═══ -->
+<section id="testimonials">
+  <div class="section-wrap">
+    <div class="testi-header">
+      <div class="section-tag">Client Words</div>
+      <h2 class="section-title">What They <em>Say</em></h2>
+    </div>
+    <div class="testi-grid">
+      <div class="tcard reveal">
+        <div class="tcard-stars">★★★★★</div>
+        <p class="tcard-quote">"Peter didn't just write my book — he understood my story better than I understood it myself. Every chapter felt like my most honest self speaking."</p>
+        <div><div class="tcard-author-name">Emmanuel O.</div><div class="tcard-author-role">CEO, Logistics Group · Lagos</div></div>
+      </div>
+      <div class="tcard reveal" style="transition-delay:.15s">
+        <div class="tcard-stars">★★★★★</div>
+        <p class="tcard-quote">"Working with Peter on my TEDx speech was transformative. He took my jumbled thoughts and turned them into a narrative that genuinely moved the audience."</p>
+        <div><div class="tcard-author-name">Dr. Chioma A.</div><div class="tcard-author-role">TEDx Speaker · Innovation Consultant</div></div>
+      </div>
+      <div class="tcard reveal" style="transition-delay:.3s">
+        <div class="tcard-stars">★★★★★</div>
+        <p class="tcard-quote">"His discretion is absolute and his quality is exceptional. Our investors specifically complimented the brand storytelling without knowing it was ghostwritten."</p>
+        <div><div class="tcard-author-name">Adaeze N.</div><div class="tcard-author-role">Co-Founder, Fintech Startup · Abuja</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ PROCESS ═══ -->
+<section id="process">
+  <div class="section-wrap">
+    <div class="process-header">
+      <div class="section-tag">How It Works</div>
+      <h2 class="section-title">The Creative <em>Process</em></h2>
+    </div>
+    <div class="process-track">
+      <div class="pstep reveal">
+        <div class="pstep-circle">1</div>
+        <h3 class="pstep-title">Discovery Call</h3>
+        <p class="pstep-desc">A deep conversation — your goals, your story, your audience. I listen with intent and ask the questions that uncover what's truly worth writing.</p>
+      </div>
+      <div class="pstep reveal" style="transition-delay:.15s">
+        <div class="pstep-circle">2</div>
+        <h3 class="pstep-title">Research &amp; Outline</h3>
+        <p class="pstep-desc">Thorough research. A detailed blueprint. A roadmap ensuring every section serves a clear, purposeful role in the final piece.</p>
+      </div>
+      <div class="pstep reveal" style="transition-delay:.3s">
+        <div class="pstep-circle">3</div>
+        <h3 class="pstep-title">Writing &amp; Review</h3>
+        <p class="pstep-desc">I write in your voice, guided by iterative feedback. Multiple drafts and refinements until the words feel like you — only sharper.</p>
+      </div>
+      <div class="pstep reveal" style="transition-delay:.45s">
+        <div class="pstep-circle">4</div>
+        <h3 class="pstep-title">Final Delivery</h3>
+        <p class="pstep-desc">Polished. Proofread. Delivered confidentially. Full ownership transferred to you. Your name, your story, your glory.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ CONTACT ═══ -->
+<section id="contact">
+  <div class="section-wrap">
+    <div class="contact-grid">
+      <div class="reveal">
+        <div class="section-tag">Get In Touch</div>
+        <h2 class="section-title contact-left">Let's Write<br><em>Something</em><br>Great</h2>
+        <p class="contact-tagline">Have a project in mind? A story that needs telling? Let's talk. Every great collaboration begins with a single conversation.</p>
+        <div class="cinfo-list">
+          <a href="mailto:peteradedeji529@gmail.com" class="cinfo-item">
+            <div class="cinfo-icon">✉</div>
+            <div><div class="cinfo-label">Email</div><div class="cinfo-val">peteradedeji529@gmail.com</div></div>
+          </a>
+          <a href="tel:+2349138985963" class="cinfo-item">
+            <div class="cinfo-icon">☎</div>
+            <div><div class="cinfo-label">Phone / WhatsApp</div><div class="cinfo-val">+234 913 898 5963</div></div>
+          </a>
+          <div class="cinfo-item">
+            <div class="cinfo-icon">📍</div>
+            <div><div class="cinfo-label">Location</div><div class="cinfo-val">Nigeria · Available Worldwide</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="reveal" style="transition-delay:.2s">
+        <div class="cform">
+          <div class="fg"><label class="fl">Your Name</label><input type="text" class="fi" placeholder="Full name"></div>
+          <div class="fg"><label class="fl">Email Address</label><input type="email" class="fi" placeholder="your@email.com"></div>
+          <div class="fg"><label class="fl">Project Type</label><input type="text" class="fi" placeholder="e.g. Book, Speech, Articles…"></div>
+          <div class="fg"><label class="fl">Tell Me About Your Project</label><textarea class="ft" placeholder="Describe your vision, goals, and timeline…"></textarea></div>
+          <button class="fsub" id="fsub"><span>Send Message →</span></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-brand">Peter Adedeji</div>
+  <div class="footer-copy">© 2025 Peter Adedeji · All Rights Reserved · Confidentiality Guaranteed</div>
+</footer>
+
+<!-- ═══ SCRIPTS ═══ -->
+<script>
+/* ── CURSOR ── */
+const cur = document.getElementById('cur'), curR = document.getElementById('cur-r');
+let mx=-200, my=-200, rx=-200, ry=-200;
+document.addEventListener('mousemove', e => { mx=e.clientX; my=e.clientY; });
+(function tick(){
+  rx += (mx-rx)*.14; ry += (my-ry)*.14;
+  cur.style.cssText  += `left:${mx}px;top:${my}px;`;
+  curR.style.cssText += `left:${rx}px;top:${ry}px;`;
+  requestAnimationFrame(tick);
+})();
+document.querySelectorAll('a,button,.srv,.wcard,.tcard').forEach(el=>{
+  el.addEventListener('mouseenter',()=>{ cur.style.width='18px'; cur.style.height='18px'; curR.style.width='54px'; curR.style.height='54px'; curR.style.borderColor='rgba(74,127,193,.7)'; });
+  el.addEventListener('mouseleave',()=>{ cur.style.width='10px'; cur.style.height='10px'; curR.style.width='36px'; curR.style.height='36px'; curR.style.borderColor='rgba(74,127,193,.5)'; });
+});
+
+/* ── NAV SCROLL ── */
+window.addEventListener('scroll',()=>{ document.getElementById('nav').classList.toggle('scrolled', scrollY>60); });
+
+/* ── THREE.JS BG ── */
+(function(){
+  const canvas = document.getElementById('bg-canvas');
+  const W = window.innerWidth, H = window.innerHeight;
+  const renderer = new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+  renderer.setSize(W,H); renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  renderer.setClearColor(0x000000,0);
+  const scene = new THREE.Scene();
+  const cam = new THREE.PerspectiveCamera(55, W/H, .1, 200);
+  cam.position.set(0,0,7);
+
+  /* particles */
+  const N = 2200, pos = new Float32Array(N*3);
+  for(let i=0;i<N;i++){
+    pos[i*3]   = (Math.random()-.5)*28;
+    pos[i*3+1] = (Math.random()-.5)*28;
+    pos[i*3+2] = (Math.random()-.5)*14;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos,3));
+  const mat = new THREE.PointsMaterial({color:0x4a7fc1,size:.045,sizeAttenuation:true,transparent:true,opacity:.55});
+  const pts = new THREE.Points(geo,mat);
+  scene.add(pts);
+
+  /* floating rings */
+  for(let i=0;i<5;i++){
+    const rg = new THREE.RingGeometry(.3+i*.45, .32+i*.45, 64);
+    const rm = new THREE.MeshBasicMaterial({color:0x4a7fc1,transparent:true,opacity:.04+i*.012,side:THREE.DoubleSide});
+    const ring = new THREE.Mesh(rg,rm);
+    ring.position.set((Math.random()-.5)*6,(Math.random()-.5)*4,(Math.random()-.5)*4);
+    ring.rotation.set(Math.random()*Math.PI,Math.random()*Math.PI,0);
+    ring.userData = {ry:Math.random()*.006-.003, rx:Math.random()*.004-.002};
+    scene.add(ring);
+  }
+
+  /* faint grid lines */
+  const lm = new THREE.LineBasicMaterial({color:0x4a7fc1,transparent:true,opacity:.04});
+  for(let i=0;i<12;i++){
+    const lp=[]; const x=(Math.random()-.5)*18;
+    for(let j=0;j<80;j++) lp.push(new THREE.Vector3(x+Math.sin(j*.12+i)*.4,-10+j*.26,(Math.random()-.5)*2));
+    scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(lp),lm));
+  }
+
+  let mouseX=0,mouseY=0,t=0;
+  document.addEventListener('mousemove',e=>{ mouseX=(e.clientX/W-.5)*2; mouseY=-(e.clientY/H-.5)*2; });
+
+  function animate(){
+    requestAnimationFrame(animate); t+=.004;
+    pts.rotation.y = t*.03 + mouseX*.08;
+    pts.rotation.x = mouseY*.04;
+    cam.position.x += (mouseX*.4 - cam.position.x)*.025;
+    cam.position.y += (mouseY*.25- cam.position.y)*.025;
+    scene.children.forEach(c=>{ if(c.userData.ry){ c.rotation.y+=c.userData.ry; c.rotation.x+=c.userData.rx; } });
+    renderer.render(scene,cam);
+  }
+  animate();
+
+  window.addEventListener('resize',()=>{
+    const nw=window.innerWidth, nh=window.innerHeight;
+    cam.aspect=nw/nh; cam.updateProjectionMatrix();
+    renderer.setSize(nw,nh);
+  });
+})();
+
+/* ── 3D CARD TILT ── */
+const card3d = document.getElementById('card3d');
+if(card3d){
+  card3d.addEventListener('mousemove',e=>{
+    const r=card3d.getBoundingClientRect();
+    const rx_=( (e.clientY-r.top)/r.height-.5)*-14;
+    const ry_=( (e.clientX-r.left)/r.width -.5)*14;
+    card3d.style.transform=`perspective(900px) rotateX(${rx_}deg) rotateY(${ry_}deg) translateZ(12px)`;
+  });
+  card3d.addEventListener('mouseleave',()=>{ card3d.style.transform='perspective(900px) rotateY(-10deg) rotateX(4deg)'; });
+}
+
+/* general card tilt */
+document.querySelectorAll('.srv,.wcard,.tcard').forEach(c=>{
+  c.addEventListener('mousemove',e=>{
+    const r=c.getBoundingClientRect();
+    const rx_=((e.clientY-r.top)/r.height-.5)*-7;
+    const ry_=((e.clientX-r.left)/r.width-.5)*7;
+    c.style.transform=`perspective(700px) rotateX(${rx_}deg) rotateY(${ry_}deg) translateY(-5px)`;
+  });
+  c.addEventListener('mouseleave',()=>{ c.style.transform=''; });
+});
+
+/* ── SCROLL REVEAL ── */
+const revObs = new IntersectionObserver(entries=>{
+  entries.forEach(e=>{ if(e.isIntersecting) e.target.classList.add('in'); });
+},{threshold:.1});
+document.querySelectorAll('.reveal').forEach(el=>revObs.observe(el));
+
+/* ── SMOOTH SCROLL ── */
+document.querySelectorAll('a[href^="#"]').forEach(a=>{
+  a.addEventListener('click',e=>{ e.preventDefault(); const t=document.querySelector(a.getAttribute('href')); if(t) t.scrollIntoView({behavior:'smooth'}); });
+});
+
+/* ── FORM ── */
+document.getElementById('fsub').addEventListener('click',function(){
+  this.innerHTML='<span>Message Sent ✓</span>'; this.style.background='#2a5c3a';
+  setTimeout(()=>{ this.innerHTML='<span>Send Message →</span>'; this.style.background=''; },3000);
+});
+</script>
+</body>
+</html>
